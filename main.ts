@@ -1,10 +1,12 @@
-/* Sofa Fluff Denial — a proud golden retriever, an exploded cushion,
-   and absolutely no regrets. Pure Node rasterizer, deterministic. */
+/* Paw Over Heart: The Cat Did It — a golden retriever buried to the
+   waist in sofa stuffing, wearing a stuffing wig and beard, one paw
+   solemnly over his heart and the other pointing at a tiny clean cat.
+   Dependency-free Node rasterizer, deterministic, no text. */
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const W = 1024, H = 1024, SS = 2;               // supersample x2, box-downsample
+const W = 1024, H = 1024, SS = 2;
 const CW = W * SS, CH = H * SS;
 const buf = new Uint8Array(CW * CH * 3);
 
@@ -22,12 +24,9 @@ function span(y: number, x0: number, x1: number, c: C) {
   x0 = Math.max(0, Math.round(x0)); x1 = Math.min(CW - 1, Math.round(x1));
   for (let x = x0; x <= x1; x++) px(x, y, c);
 }
-/* vertical-gradient rect in logical coords */
 function gradRect(x: number, y: number, w: number, h: number, top: C, bot: C) {
-  for (let j = 0; j < h * SS; j++) {
-    const c = mix(top, bot, j / (h * SS));
-    span(Math.round(y * SS) + j, x * SS, (x + w) * SS, c);
-  }
+  for (let j = 0; j < h * SS; j++)
+    span(Math.round(y * SS) + j, x * SS, (x + w) * SS, mix(top, bot, j / (h * SS)));
 }
 function rect(x: number, y: number, w: number, h: number, c: C) { gradRect(x, y, w, h, c, c); }
 
@@ -41,8 +40,7 @@ function ellipse(cx: number, cy: number, rx: number, ry: number, c: C, rot = 0) 
     if (u * u + v * v <= 1) px(x, y, c);
   }
 }
-/* ellipse with a dark cartoon outline */
-function oEllipse(cx: number, cy: number, rx: number, ry: number, c: C, ink: C, lw = 5, rot = 0) {
+function oEllipse(cx: number, cy: number, rx: number, ry: number, c: C, ink: C, lw = 6, rot = 0) {
   ellipse(cx, cy, rx + lw, ry + lw, ink, rot);
   ellipse(cx, cy, rx, ry, c, rot);
 }
@@ -70,7 +68,7 @@ function capsule(x1: number, y1: number, x2: number, y2: number, w: number, c: C
     if (ex * ex + ey * ey <= r * r) px(x, y, c);
   }
 }
-function oCapsule(x1: number, y1: number, x2: number, y2: number, w: number, c: C, ink: C, lw = 5) {
+function oCapsule(x1: number, y1: number, x2: number, y2: number, w: number, c: C, ink: C, lw = 6) {
   capsule(x1, y1, x2, y2, w + lw * 2, ink);
   capsule(x1, y1, x2, y2, w, c);
 }
@@ -79,11 +77,10 @@ function rrect(x: number, y: number, w: number, h: number, r: number, c: C) {
   for (const [cx, cy] of [[x + r, y + r], [x + w - r, y + r], [x + r, y + h - r], [x + w - r, y + h - r]])
     ellipse(cx, cy, r, r, c);
 }
-function oRrect(x: number, y: number, w: number, h: number, r: number, c: C, ink: C, lw = 5) {
+function oRrect(x: number, y: number, w: number, h: number, r: number, c: C, ink: C, lw = 6) {
   rrect(x - lw, y - lw, w + 2 * lw, h + 2 * lw, r + lw, ink);
   rrect(x, y, w, h, r, c);
 }
-/* stroked arc (angles in radians, y-down) */
 function arc(cx: number, cy: number, rx: number, ry: number, a0: number, a1: number, w: number, c: C) {
   const steps = Math.max(8, Math.floor(Math.abs(a1 - a0) * Math.max(rx, ry) / 3));
   let prev: [number, number] | null = null;
@@ -95,221 +92,246 @@ function arc(cx: number, cy: number, rx: number, ry: number, a0: number, a1: num
   }
 }
 
-/* deterministic rng */
-let seed = 0x50FA;
+let seed = 0xCA7D1D;
 function rnd() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 
-/* palette */
-const INK = hex("#4a2a16"), WALL_T = hex("#f9e7c8"), WALL_B = hex("#f3cf9f");
-const FLOOR = hex("#b57e4e"), FLOOR_D = hex("#96653a"), RUG = hex("#b84a3f"), RUG_D = hex("#93382f");
-const SOFA = hex("#4f7d7a"), SOFA_L = hex("#679a94"), SOFA_D = hex("#3c615e"), SOFA_XD = hex("#2c4a47");
-const GOLD = hex("#eda93f"), GOLD_L = hex("#f7c66b"), GOLD_D = hex("#cf8427"), CREAM = hex("#fdf0d2");
-const FLUFF = hex("#ffffff"), FLUFF_S = hex("#d8e2ea"), FLUFF_D = hex("#b9c9d6");
-const RED = hex("#c63b31"), PINK = hex("#f2a49b");
+/* palette: deep teal wall, warm gold dog, white fluff, grey cat */
+const INK = hex("#33200f");
+const WALL_T = hex("#0d4f4f"), WALL_B = hex("#17706a");
+const FLOOR = hex("#8a5a33"), FLOOR_D = hex("#6e4525");
+const FRAME = hex("#5d3d22"), FRAME_D = hex("#452c16");
+const SKIN = hex("#2e8f86"), SKIN_D = hex("#1f6a63"), SKIN_L = hex("#45b3a6");
+const GOLD = hex("#f0a832"), GOLD_L = hex("#f8c95e"), GOLD_D = hex("#c97a1d"), CREAM = hex("#fff1cf");
+const FLUFF = hex("#ffffff"), FLUFF_S = hex("#d9e6ee"), FLUFF_D = hex("#aec6d4");
+const CAT = hex("#7d8a99"), CAT_D = hex("#5b6877"), CAT_L = hex("#a7b4c2");
+const RED = hex("#d23b2e"), PINK = hex("#f4a79d");
 
-/* a puff of cushion stuffing: shadowed cluster of circles */
-function fluff(cx: number, cy: number, r: number, n = 7) {
+/* a puff of cushion stuffing */
+function fluff(cx: number, cy: number, r: number, n = 8) {
   const blobs: [number, number, number][] = [];
   for (let i = 0; i < n; i++) {
     const a = rnd() * Math.PI * 2, d = rnd() * r * 0.55;
-    blobs.push([cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.72, r * (0.42 + rnd() * 0.4)]);
+    blobs.push([cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.7, r * (0.44 + rnd() * 0.38)]);
   }
-  blobs.push([cx, cy, r * 0.62]);
-  for (const [x, y, br] of blobs) ellipse(x + 3, y + 5, br, br * 0.86, FLUFF_D);
-  for (const [x, y, br] of blobs) ellipse(x, y, br, br * 0.86, FLUFF_S);
-  for (const [x, y, br] of blobs) ellipse(x - br * 0.16, y - br * 0.22, br * 0.8, br * 0.66, FLUFF);
-  /* soft inner shading arcs so big piles read as stuffing, not snowballs */
-  if (r > 34) {
-    arc(cx - r * 0.3, cy + r * 0.18, r * 0.34, r * 0.2, 0.2, Math.PI * 0.85, 5, FLUFF_S);
-    arc(cx + r * 0.34, cy + r * 0.3, r * 0.28, r * 0.16, 0.2, Math.PI * 0.85, 5, FLUFF_S);
+  blobs.push([cx, cy, r * 0.64]);
+  for (const [x, y, br] of blobs) ellipse(x + 4, y + 6, br, br * 0.85, FLUFF_D);
+  for (const [x, y, br] of blobs) ellipse(x, y, br, br * 0.85, FLUFF_S);
+  for (const [x, y, br] of blobs) ellipse(x - br * 0.15, y - br * 0.24, br * 0.8, br * 0.64, FLUFF);
+  if (r > 36) {
+    arc(cx - r * 0.3, cy + r * 0.16, r * 0.34, r * 0.2, 0.2, Math.PI * 0.85, 6, FLUFF_S);
+    arc(cx + r * 0.34, cy + r * 0.3, r * 0.28, r * 0.16, 0.2, Math.PI * 0.85, 6, FLUFF_S);
   }
 }
 
 /* ---------- room ---------- */
-gradRect(0, 0, W, 660, WALL_T, WALL_B);
-for (let x = 32; x < W; x += 64) rect(x, 0, 3, 660, mix(WALL_B, WALL_T, 0.45)); // wallpaper stripes
-rect(0, 646, W, 16, hex("#e0b47e"));                                            // skirting
-gradRect(0, 662, W, H - 662, FLOOR, FLOOR_D);
-for (let i = 0; i < 5; i++) rect(0, 700 + i * 68, W, 4, FLOOR_D);               // floorboards
-for (let i = 0; i < 14; i++) rect((i * 173) % W, 662 + (i % 5) * 68, 4, 68, FLOOR_D);
+gradRect(0, 0, W, 900, WALL_T, WALL_B);
+for (let x = 48; x < W; x += 96) rect(x, 0, 4, 900, mix(WALL_B, WALL_T, 0.55));
+gradRect(0, 900, W, H - 900, FLOOR, FLOOR_D);
+rect(0, 892, W, 10, FRAME_D);
 
-/* crooked picture frame, knocked askew by the blast */
-function rotPt(cx: number, cy: number, x: number, y: number, a: number): [number, number] {
-  const c = Math.cos(a), s = Math.sin(a);
-  return [cx + x * c - y * s, cy + x * s + y * c];
+/* ---------- gutted sofa skeleton behind ---------- */
+/* back frame: posts, top rail, bare slats where cushions used to be */
+oRrect(84, 288, 856, 40, 18, FRAME, INK, 5);            // top rail
+rect(100, 288, 36, 430, FRAME); rect(888, 288, 36, 430, FRAME);
+for (const sx of [210, 320, 660, 770]) rect(sx, 328, 26, 330, FRAME_D);
+oRrect(84, 640, 856, 38, 16, FRAME, INK, 5);            // seat rail
+/* armrests: teal fabric shells, torn open and hollow */
+oRrect(48, 500, 146, 246, 44, SKIN_D, INK, 6);
+oRrect(830, 500, 146, 246, 44, SKIN_D, INK, 6);
+ellipse(121, 548, 46, 72, hex("#123f3c"));
+ellipse(903, 548, 46, 72, hex("#123f3c"));
+fluff(121, 540, 34, 7);
+fluff(903, 536, 32, 7);
+arc(121, 512, 58, 20, Math.PI * 1.05, Math.PI * 1.95, 8, SKIN_L);
+arc(903, 512, 58, 20, Math.PI * 1.05, Math.PI * 1.95, 8, SKIN_L);
+/* exposed seat springs poking up either side of the dog */
+for (const sx of [212, 700]) {
+  let px0 = sx, py0 = 644;
+  for (let i = 1; i <= 6; i++) {
+    const nx = sx + (i % 2 ? 22 : -6), ny = 644 - i * 15;
+    capsule(px0, py0, nx, ny, 7, hex("#9fb4c0"));
+    px0 = nx; py0 = ny;
+  }
+  ellipse(px0, py0 - 6, 13, 9, hex("#9fb4c0"));
 }
-{
-  const cx = 196, cy = 168, a = -0.14;
-  const frame: [number, number][] = [[-118, -92], [118, -92], [118, 92], [-118, 92]].map(([x, y]) => rotPt(cx, cy, x, y, a));
-  poly(frame, INK);
-  const inner: [number, number][] = [[-102, -76], [102, -76], [102, 76], [-102, 76]].map(([x, y]) => rotPt(cx, cy, x, y, a));
-  poly(inner, hex("#8a5a33"));
-  const art: [number, number][] = [[-90, -64], [90, -64], [90, 64], [-90, 64]].map(([x, y]) => rotPt(cx, cy, x, y, a));
-  poly(art, hex("#bfe0ea"));
-  const hill: [number, number][] = [[-90, 64], [-30, 6], [26, 34], [58, 2], [90, 30], [90, 64]].map(([x, y]) => rotPt(cx, cy, x, y, a));
-  poly(hill, hex("#7fae6d"));
-  const [sx, sy] = rotPt(cx, cy, 52, -36, a); ellipse(sx, sy, 20, 20, hex("#f7c948"));
-  capsule(...rotPt(cx, cy, -16, 66, a), ...rotPt(cx, cy, -16, 92, a), 5, INK); // dangling wire
-}
-/* small round clock, also crooked */
-ellipse(856, 150, 58, 58, INK); ellipse(856, 150, 50, 50, CREAM);
-capsule(856, 150, 856, 116, 7, INK); capsule(856, 150, 884, 162, 7, INK); ellipse(856, 150, 7, 7, RED);
+/* one cushion skin draped over the top rail like a surrender flag:
+   a big sagging rectangle with piping, torn down the middle */
+poly([[92, 288], [318, 272], [340, 468], [282, 428], [244, 500], [194, 436], [142, 492], [106, 410]], INK);
+poly([[102, 296], [310, 282], [330, 456], [280, 416], [242, 486], [194, 424], [144, 478], [114, 406]], SKIN);
+poly([[124, 316], [292, 304], [304, 410], [276, 384], [238, 440], [196, 388], [152, 432], [132, 386]], SKIN_L);
+poly([[168, 336], [234, 330], [254, 398], [202, 424], [164, 388]], hex("#123f3c")); // tear hole
+fluff(208, 378, 38, 7);
+capsule(114, 300, 306, 288, 7, SKIN_D);                       // piping
+/* a second skin scrap hanging on the right */
+poly([[726, 286], [896, 298], [878, 442], [824, 398], [782, 456], [744, 392]], INK);
+poly([[736, 294], [886, 304], [870, 430], [822, 388], [784, 442], [752, 388]], SKIN);
+poly([[776, 330], [838, 336], [830, 396], [788, 384]], hex("#123f3c"));
+fluff(810, 362, 30, 6);
+capsule(744, 298, 882, 308, 7, SKIN_D);
 
-/* rug */
-ellipse(512, 918, 452, 128, RUG_D);
-ellipse(512, 910, 452, 128, RUG);
-ellipse(512, 910, 392, 102, hex("#c85a4c"));
-ellipse(512, 910, 320, 78, RUG);
-for (let i = 0; i < 24; i++) {
-  const a = i / 24 * Math.PI * 2;
-  ellipse(512 + Math.cos(a) * 420, 910 + Math.sin(a) * 114, 9, 6, hex("#f2c063"));
-}
-
-/* ---------- sofa ---------- */
-ellipse(512, 782, 430, 46, hex("#8a5a33"));                       // ground shadow
-oRrect(128, 348, 768, 300, 56, SOFA, INK, 6);                     // back
-oRrect(160, 380, 328, 210, 40, SOFA_L, SOFA_D, 4);                // left back cushion
-oRrect(536, 380, 328, 210, 40, SOFA_L, SOFA_D, 4);                // right back cushion
-for (const bx of [242, 406, 618, 782]) for (const by of [438, 528])
-  ellipse(bx, by, 9, 9, SOFA_D);                                  // tuft buttons
-oRrect(96, 500, 150, 262, 52, SOFA, INK, 6);                      // left arm
-oRrect(778, 500, 150, 262, 52, SOFA, INK, 6);                     // right arm
-ellipse(171, 512, 62, 30, SOFA_L); ellipse(853, 512, 62, 30, SOFA_L);
-oRrect(226, 592, 286, 128, 34, SOFA_L, INK, 5);                   // left seat cushion (intact)
-oRrect(512, 592, 286, 128, 34, SOFA_L, INK, 5);                   // right seat cushion (doomed)
-rect(150, 752, 26, 44, hex("#6e4525")); rect(848, 752, 26, 44, hex("#6e4525")); // legs
-
-/* the crime scene: jagged tear in the right cushion, stuffing erupting */
-poly([[560, 606], [622, 636], [664, 606], [716, 644], [758, 612], [788, 668], [742, 700], [688, 672], [636, 706], [588, 668], [548, 690]], SOFA_XD);
-poly([[596, 624], [650, 650], [706, 626], [748, 662], [700, 684], [640, 686], [592, 660]], hex("#1e3331"));
-fluff(655, 640, 74, 10); fluff(735, 622, 52, 8); fluff(580, 626, 44, 7);
-/* peeled fabric flaps */
-poly([[560, 606], [622, 636], [588, 668]], SOFA_D);
-poly([[758, 612], [788, 668], [716, 644]], SOFA_D);
-poly([[636, 706], [688, 672], [668, 724]], SOFA_D);
-/* smaller tear on the left arm */
-poly([[128, 560], [168, 578], [150, 612], [116, 596]], SOFA_XD);
-fluff(142, 586, 30, 6);
-/* second, unmissable wound: the right BACK cushion, beside his halo */
-poly([[700, 404], [756, 428], [800, 402], [838, 452], [806, 502], [748, 482], [706, 512], [682, 456]], SOFA_XD);
-poly([[722, 430], [768, 448], [806, 432], [798, 478], [748, 466], [716, 478]], hex("#1e3331"));
-fluff(762, 452, 58, 9); fluff(700, 492, 36, 7); fluff(826, 500, 34, 7);
-poly([[700, 404], [756, 428], [706, 456]], SOFA_D);
-poly([[838, 452], [806, 502], [800, 402]], SOFA_D);
-/* and the left seat cushion is split open too — nobody is innocent here */
-poly([[252, 620], [322, 640], [372, 618], [398, 664], [340, 692], [282, 668], [244, 686]], SOFA_XD);
-fluff(322, 650, 50, 8); fluff(262, 668, 32, 6);
-
-/* airborne fluff behind the dog */
+/* floating fluff, still settling */
 const airBack: [number, number, number][] = [
-  [150, 300, 30], [300, 210, 24], [430, 150, 20], [700, 170, 26], [850, 280, 32],
-  [920, 430, 24], [96, 460, 22], [240, 420, 18], [790, 400, 18], [620, 110, 16],
-  [360, 320, 16], [880, 600, 20], [130, 640, 18],
+  [120, 150, 34], [300, 90, 26], [520, 70, 22], [740, 100, 30], [920, 170, 36],
+  [70, 330, 24], [950, 360, 26], [420, 140, 18], [640, 180, 20], [190, 470, 20],
 ];
-for (const [x, y, r] of airBack) fluff(x, y, r, 6);
+for (const [x, y, r] of airBack) fluff(x, y, r, 7);
 
-/* ---------- the innocent party ---------- */
-/* tail, wagging with pride, fluff on the tip */
-oCapsule(668, 838, 772, 884, 56, GOLD, INK, 5);
-oCapsule(772, 884, 838, 842, 48, GOLD_L, INK, 5);
-fluff(846, 836, 30, 6);
+/* ---------- the fluff mountain (lower half) ---------- */
+ellipse(470, 1010, 560, 330, FLUFF_D);
+ellipse(470, 985, 560, 330, FLUFF_S);
+ellipse(300, 900, 330, 220, FLUFF_S);
+ellipse(680, 915, 320, 205, FLUFF_S);
+ellipse(470, 800, 360, 190, FLUFF);
+ellipse(215, 845, 230, 150, FLUFF);
+ellipse(725, 850, 235, 145, FLUFF);
+ellipse(470, 930, 430, 190, FLUFF);
+/* shading scoops so it reads as stuffing, not snow */
+for (const [x, y, rx, ry] of [[250, 900, 120, 42], [560, 960, 150, 46], [760, 905, 105, 38],
+                              [400, 830, 110, 36], [130, 970, 110, 40], [880, 985, 120, 42]] as const)
+  arc(x, y, rx, ry, 0.15, Math.PI - 0.15, 9, FLUFF_S);
+fluff(150, 790, 62, 9); fluff(330, 745, 54, 8); fluff(640, 750, 56, 8);
+fluff(830, 800, 58, 9); fluff(90, 920, 70, 10); fluff(940, 930, 72, 10);
+fluff(260, 985, 66, 9); fluff(700, 990, 68, 9);
 
-/* haunches + body, sitting bolt upright */
-oEllipse(512, 824, 216, 142, GOLD, INK, 6);
-oEllipse(512, 686, 158, 196, GOLD, INK, 6);
-ellipse(512, 716, 98, 150, CREAM);                                // chest bib
-for (let i = 0; i < 5; i++)                                       // chest fur zigzag
-  poly([[452 + i * 30, 606], [467 + i * 30, 640], [482 + i * 30, 606]], CREAM);
-/* hind paws splayed */
-oEllipse(330, 928, 72, 36, GOLD_L, INK, 5, -0.15);
-oEllipse(694, 928, 72, 36, GOLD_L, INK, 5, 0.15);
-for (const px0 of [306, 336, 670, 700]) capsule(px0, 908, px0 - 4, 934, 5, GOLD_D);
-/* front legs, ramrod straight, paws planted on the evidence;
-   shoulder caps painted over so the legs grow out of the chest */
-oCapsule(448, 716, 448, 902, 64, GOLD, INK, 5);
-oCapsule(576, 716, 576, 902, 64, GOLD, INK, 5);
-ellipse(448, 706, 34, 30, GOLD); ellipse(576, 706, 34, 30, GOLD);
-ellipse(512, 700, 62, 74, CREAM);
-oEllipse(448, 922, 52, 30, GOLD_L, INK, 5);
-oEllipse(576, 922, 52, 30, GOLD_L, INK, 5);
-for (const px0 of [428, 452, 556, 580]) capsule(px0, 902, px0, 928, 5, GOLD_D);
+/* ---------- the accused, enthroned on the evidence ---------- */
+const DX = 452; // dog centre x
+/* tail sticking out of the fluff, wagging */
+oCapsule(640, 760, 760, 700, 54, GOLD, INK, 6);
+oCapsule(760, 700, 812, 640, 44, GOLD_L, INK, 6);
+fluff(820, 632, 30, 6);
 
-/* collar + tag */
-arc(512, 512, 118, 92, 0.25, Math.PI - 0.25, 30, RED);
-arc(512, 512, 118, 92, 0.25, Math.PI - 0.25, 30, RED);
-ellipse(512, 618, 21, 21, INK); ellipse(512, 618, 16, 16, hex("#f7c948"));
-ellipse(512, 618, 6, 6, hex("#d99a26"));
+/* body, waist-deep in stuffing */
+oEllipse(DX, 700, 196, 190, GOLD, INK, 7);
+ellipse(DX, 724, 116, 150, CREAM);                       // chest bib
+/* collar */
+arc(DX, 540, 128, 96, 0.3, Math.PI - 0.3, 34, RED);
+ellipse(DX, 642, 20, 20, INK); ellipse(DX, 642, 15, 15, hex("#f7c948"));
 
-/* ears first, then the noble head held high */
-oEllipse(362, 448, 56, 122, GOLD_D, INK, 5, 0.32);
-oEllipse(662, 448, 56, 122, GOLD_D, INK, 5, -0.32);
-ellipse(368, 462, 30, 88, hex("#b96f1e"), 0.32);
-ellipse(656, 462, 30, 88, hex("#b96f1e"), -0.32);
-oEllipse(512, 412, 168, 152, GOLD, INK, 6);
-ellipse(512, 330, 74, 52, GOLD_L);                                // forehead sheen
-ellipse(512, 372, 40, 66, CREAM);                                 // blaze
-/* cheeks */
-ellipse(404, 500, 52, 40, GOLD_L); ellipse(620, 500, 52, 40, GOLD_L);
+/* pointing arm (viewer right): straight out, accusing the cat */
+oCapsule(590, 620, 748, 688, 66, GOLD, INK, 6);
+ellipse(596, 616, 40, 38, GOLD);                          // shoulder cap
+oEllipse(772, 696, 46, 38, GOLD_L, INK, 6, 0.35);         // paw
+oCapsule(800, 686, 852, 700, 26, GOLD_L, INK, 5);         // one accusing toe
+capsule(762, 668, 748, 700, 6, GOLD_D);
+capsule(786, 716, 766, 736, 6, GOLD_D);
 
-/* muzzle, smug and serene */
-oEllipse(512, 496, 98, 68, CREAM, INK, 5);
-ellipse(512, 466, 36, 26, hex("#3a2418"));                        // nose
-ellipse(499, 457, 12, 8, hex("#7a5a44"));
-capsule(512, 490, 512, 512, 6, INK);
-arc(512, 506, 42, 26, 0.15, Math.PI * 0.62, 7, INK);              // one-sided smirk
-ellipse(438, 516, 22, 13, PINK); ellipse(586, 516, 22, 13, PINK); // blush
+/* paw over heart (viewer left): bent arm, paw pressed to chest */
+oCapsule(322, 620, 330, 726, 66, GOLD, INK, 6);
+oCapsule(330, 726, 428, 668, 60, GOLD, INK, 6);
+ellipse(326, 614, 40, 38, GOLD);
+/* little red heart on his chest, peeking out from under the paw */
+ellipse(492, 694, 20, 20, RED); ellipse(526, 694, 20, 20, RED);
+poly([[472, 702], [546, 702], [509, 752]], RED);
+oEllipse(448, 662, 52, 44, GOLD_L, INK, 6, -0.4);         // paw flat over the heart
+for (const [tx, ty] of [[424, 634], [452, 628], [478, 640]] as const)
+  capsule(tx, ty, tx - 6, ty + 26, 6, GOLD_D);
 
-/* side-eye: pupils slid hard left, toward the wreckage he "never touched" */
-for (const ex of [448, 576]) {
-  oEllipse(ex, 404, 31, 36, hex("#ffffff"), INK, 4);
-  ellipse(ex - 16, 396, 14, 18, hex("#33200f"));   /* pupils slid hard left */
-  ellipse(ex - 21, 388, 6, 7, hex("#ffffff"));
-  arc(ex, 398, 32, 34, Math.PI * 1.08, Math.PI * 1.92, 10, GOLD); /* smug half-lids */
-  arc(ex, 398, 32, 34, Math.PI * 1.15, Math.PI * 1.85, 5, INK);
+/* ears */
+oEllipse(DX - 168, 400, 62, 138, GOLD_D, INK, 6, 0.3);
+oEllipse(DX + 168, 400, 62, 138, GOLD_D, INK, 6, -0.3);
+ellipse(DX - 160, 416, 32, 96, hex("#a8641a"), 0.3);
+ellipse(DX + 160, 416, 32, 96, hex("#a8641a"), -0.3);
+
+/* head: huge, front-facing, eyes locked on the viewer */
+oEllipse(DX, 392, 184, 168, GOLD, INK, 7);
+ellipse(DX, 306, 84, 54, GOLD_L);
+ellipse(DX - 118, 478, 56, 42, GOLD_L);
+ellipse(DX + 118, 478, 56, 42, GOLD_L);
+
+/* stuffing BEARD: white mass around the chin and jaw sides */
+fluff(DX - 128, 520, 56, 8);
+fluff(DX + 128, 520, 56, 8);
+fluff(DX - 74, 574, 58, 8);
+fluff(DX + 74, 574, 58, 8);
+fluff(DX, 600, 62, 9);
+
+/* muzzle over the beard */
+oEllipse(DX, 478, 104, 72, CREAM, INK, 6);
+ellipse(DX, 444, 40, 29, hex("#2c1a0e"));                  // nose
+ellipse(DX - 14, 434, 13, 9, hex("#8a6a52"));
+capsule(DX, 470, DX, 492, 7, INK);
+ellipse(DX, 512, 17, 21, INK);                            // small solemn "o" mouth
+ellipse(DX, 518, 9, 11, hex("#7a3b2e"));
+ellipse(DX - 92, 500, 24, 14, PINK);
+ellipse(DX + 92, 500, 24, 14, PINK);
+
+/* huge pleading eyes, straight at viewer */
+for (const ex of [DX - 76, DX + 76]) {
+  oEllipse(ex, 382, 42, 50, hex("#ffffff"), INK, 5);
+  ellipse(ex, 390, 21, 27, hex("#2c1a0e"));
+  ellipse(ex - 8, 376, 8, 10, hex("#ffffff"));
+  ellipse(ex + 9, 404, 5, 6, hex("#ffffff"));
 }
-/* raised innocent brows */
-arc(448, 356, 38, 20, Math.PI * 1.12, Math.PI * 1.88, 9, GOLD_D);
-arc(576, 356, 38, 20, Math.PI * 1.12, Math.PI * 1.88, 9, GOLD_D);
+/* raised innocent brows, high and arched */
+arc(DX - 76, 318, 52, 26, Math.PI * 1.1, Math.PI * 1.9, 11, GOLD_D);
+arc(DX + 76, 318, 52, 26, Math.PI * 1.1, Math.PI * 1.9, 11, GOLD_D);
 
-/* halo of innocence, slightly tilted, fluff stuck to it */
-arc(512, 232, 96, 24, 0, Math.PI * 2, 13, hex("#f7c948"));
-arc(512, 232, 96, 24, Math.PI * 0.9, Math.PI * 1.7, 13, hex("#ffe08a"));
-/* fluff on his head and one piece on his nose — the smoking gun */
-fluff(430, 282, 42, 7);
-fluff(556, 478, 18, 5);   /* one piece stuck to his muzzle, by the nose */
+/* stuffing WIG: powdered curls piled on top, side rolls by the ears */
+fluff(DX, 196, 84, 10);
+fluff(DX - 108, 238, 62, 8);
+fluff(DX + 108, 238, 62, 8);
+fluff(DX - 158, 320, 48, 7);
+fluff(DX + 158, 320, 48, 7);
+fluff(DX - 52, 160, 52, 8);
+fluff(DX + 56, 164, 50, 8);
+/* one tuft stuck to the nose — the smoking gun */
+fluff(DX + 44, 452, 20, 5);
 
-/* the murdered cushion itself, dragged onto the rug at his left paw */
-{
-  const cx = 196, cy = 806, a = 0.22;
-  const body: [number, number][] = [[-96, -52], [96, -52], [96, 52], [-96, 52]].map(([x, y]) => rotPt(cx, cy, x, y, a));
-  poly(body.map(([x, y]): [number, number] => [x, y + 6]), INK);
-  poly(body, SOFA_L);
-  const gash: [number, number][] = [[-58, -18], [-8, 6], [34, -22], [66, 12], [20, 34], [-34, 26]].map(([x, y]) => rotPt(cx, cy, x, y, a));
-  poly(gash, SOFA_XD);
-  fluff(cx + 6, cy - 6, 46, 8); fluff(cx - 62, cy + 22, 30, 6);
+/* fluff burying his waist, in front of the body */
+fluff(300, 830, 74, 10); fluff(470, 862, 82, 10); fluff(640, 836, 72, 10);
+fluff(180, 900, 66, 9); fluff(780, 905, 64, 9);
+
+/* ---------- the real culprit (allegedly): tiny, clean, unimpressed ---------- */
+const CX = 884, CY = 806;
+/* tail curled around, spotless */
+oCapsule(CX + 52, CY + 96, CX + 104, CY + 60, 30, CAT, INK, 5);
+oCapsule(CX + 104, CY + 60, CX + 96, CY + 6, 26, CAT_D, INK, 5);
+/* sitting body */
+oEllipse(CX, CY + 66, 64, 72, CAT, INK, 6);
+ellipse(CX, CY + 84, 34, 48, CAT_L);
+oEllipse(CX - 44, CY + 128, 34, 17, CAT_L, INK, 5);
+oEllipse(CX + 44, CY + 128, 34, 17, CAT_L, INK, 5);
+oCapsule(CX - 26, CY + 66, CX - 28, CY + 122, 26, CAT, INK, 5);
+oCapsule(CX + 26, CY + 66, CX + 28, CY + 122, 26, CAT, INK, 5);
+/* ears + head */
+poly([[CX - 56, CY - 38], [CX - 64, CY - 104], [CX - 12, CY - 66]], INK);
+poly([[CX + 56, CY - 38], [CX + 64, CY - 104], [CX + 12, CY - 66]], INK);
+poly([[CX - 50, CY - 46], [CX - 56, CY - 92], [CX - 18, CY - 62]], CAT);
+poly([[CX + 50, CY - 46], [CX + 56, CY - 92], [CX + 18, CY - 62]], CAT);
+poly([[CX - 46, CY - 54], [CX - 50, CY - 80], [CX - 28, CY - 60]], PINK);
+poly([[CX + 46, CY - 54], [CX + 50, CY - 80], [CX + 28, CY - 60]], PINK);
+oEllipse(CX, CY - 22, 66, 58, CAT, INK, 6);
+for (const sx of [-30, 0, 30]) capsule(CX + sx, CY - 76, CX + sx, CY - 56, 7, CAT_D); // forehead stripes
+/* half-lidded eyes, sideways at the dog: heavy lids drawn as bands */
+for (const ex of [CX - 28, CX + 28]) {
+  oEllipse(ex, CY - 24, 16, 18, hex("#ffffff"), INK, 4);
+  ellipse(ex - 6, CY - 18, 7, 10, hex("#22303c"));
+  ellipse(ex - 8, CY - 22, 3, 4, hex("#ffffff"));
+  poly([[ex - 17, CY - 44], [ex + 17, CY - 44], [ex + 17, CY - 28], [ex - 17, CY - 28]], CAT);
+  capsule(ex - 16, CY - 28, ex + 16, CY - 28, 6, INK);    // lid line
 }
+/* ONE eyebrow raised high at the accusation, the other flat */
+arc(CX - 28, CY - 62, 21, 11, Math.PI * 1.08, Math.PI * 1.92, 7, CAT_D);
+capsule(CX + 10, CY - 50, CX + 46, CY - 48, 7, CAT_D);
+/* flat unimpressed mouth + nose + whiskers */
+ellipse(CX, CY + 4, 14, 10, CAT_L);
+poly([[CX - 9, CY - 2], [CX + 9, CY - 2], [CX, CY + 9]], hex("#e06a7a"));
+capsule(CX - 20, CY + 26, CX + 20, CY + 26, 7, INK);
+for (const s of [-1, 1]) for (const dy of [-4, 6, 16])
+  capsule(CX + s * 34, CY + 8 + dy, CX + s * 86, CY + dy, 4, hex("#e8eef2"));
 
-/* ---------- foreground evidence ---------- */
-fluff(180, 892, 62, 10); fluff(300, 948, 50, 9); fluff(864, 902, 66, 10);
-fluff(724, 958, 48, 8); fluff(512, 976, 54, 9); fluff(96, 770, 44, 7);
-fluff(928, 768, 46, 7); fluff(392, 862, 40, 7); fluff(640, 856, 38, 7);
+/* foreground drifting fluff */
 const airFront: [number, number, number][] = [
-  [210, 540, 20], [820, 520, 22], [700, 300, 18], [320, 140, 16],
-  [940, 180, 20], [70, 220, 18], [760, 720, 20], [258, 720, 18],
+  [150, 600, 26], [880, 540, 24], [700, 380, 20], [240, 300, 20],
+  [960, 700, 22], [60, 720, 24], [560, 120, 18],
 ];
-for (const [x, y, r] of airFront) fluff(x, y, r, 6);
-/* scattered single wisps */
-for (let i = 0; i < 46; i++) {
-  const x = 50 + rnd() * 924, y = 90 + rnd() * 850, r = 5 + rnd() * 10;
+for (const [x, y, r] of airFront) fluff(x, y, r, 7);
+for (let i = 0; i < 40; i++) {
+  const x = 40 + rnd() * 944, y = 60 + rnd() * 880, r = 5 + rnd() * 10;
+  if (x > 770 && y > 640) continue;          // keep the cat spotless
+  if (x > 300 && x < 620 && y > 300 && y < 560) continue; // keep the face clear
   ellipse(x + 2, y + 3, r, r * 0.8, FLUFF_S);
   ellipse(x, y, r, r * 0.8, FLUFF);
-}
-
-/* soft vignette border */
-for (let i = 0; i < 10; i++) {
-  const c = mix(hex("#e8bd85"), WALL_T, i / 10);
-  rect(0, i * 2, W, 2, c); rect(0, H - i * 2 - 2, W, 2, c);
-  rect(i * 2, 0, 2, H, c); rect(W - i * 2 - 2, 0, 2, H, c);
 }
 
 /* ---------- downsample + PNG encode ---------- */
